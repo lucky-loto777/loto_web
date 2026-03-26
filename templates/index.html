@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>ロト攻略システム</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f1a;color:#e0e0ff;min-height:100vh}
+.header{background:linear-gradient(135deg,#1a1a3e,#0d2040);padding:16px;text-align:center;border-bottom:1px solid #2a2a5a}
+.header h1{font-size:20px;font-weight:700;color:#7eb8ff;letter-spacing:1px}
+.header p{font-size:11px;color:#666;margin-top:4px}
+.tabs{display:flex;background:#111128;border-bottom:1px solid #2a2a5a}
+.tab{flex:1;padding:14px;text-align:center;font-size:15px;font-weight:600;color:#666;cursor:pointer;transition:all .2s;border-bottom:3px solid transparent}
+.tab.active{color:#7eb8ff;border-bottom-color:#7eb8ff;background:#0f0f2a}
+.tab-content{display:none;padding:12px}
+.tab-content.active{display:block}
+.flash{background:#2a1a00;border:1px solid #ff8c00;color:#ffc;padding:10px 14px;border-radius:8px;margin:8px 0;font-size:13px}
+.card{background:#161630;border:1px solid #2a2a5a;border-radius:12px;margin:10px 0;overflow:hidden}
+.card-header{background:#1e1e40;padding:12px 14px;font-size:13px;font-weight:600;color:#9ab8ff;display:flex;align-items:center;gap:8px}
+.card-body{padding:14px}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px;border-bottom:1px solid #1e1e3a}
+.info-row:last-child{border-bottom:none}
+.info-label{color:#888}
+.info-val{color:#e0e0ff;font-weight:600}
+
+/* おすすめセット */
+.rec-card{background:#0d1a2e;border:1px solid #2a4a6a;border-radius:12px;margin:10px 0;padding:14px}
+.rec-rank{font-size:22px;margin-bottom:6px}
+.rec-score{font-size:12px;color:#888;margin-bottom:10px}
+.rec-score span{color:#ffd700;font-weight:700}
+.balls{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ball{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0}
+.ball-low{background:linear-gradient(135deg,#1a4aff,#0066cc);color:#fff}
+.ball-mid{background:linear-gradient(135deg,#00aa44,#007733);color:#fff}
+.ball-high{background:linear-gradient(135deg,#cc44cc,#882288);color:#fff}
+.ball-overdue{background:linear-gradient(135deg,#ff3333,#cc0000);color:#fff;box-shadow:0 0 8px rgba(255,50,50,0.5)}
+.rec-meta{font-size:12px;color:#888;margin-top:8px;line-height:1.8}
+.rec-meta span{color:#aac;margin-right:8px}
+.overdue-tag{color:#ff6666}
+.overlap-tag{color:#ffaa44}
+
+/* 頻度分析 */
+.freq-row{display:flex;align-items:center;padding:5px 0;gap:8px;border-bottom:1px solid #1a1a3a}
+.freq-row:last-child{border-bottom:none}
+.freq-n{width:30px;text-align:center;font-weight:700;font-size:15px;color:#ffd700}
+.freq-count{width:50px;text-align:right;font-size:12px;color:#aaa}
+.freq-pct{width:40px;text-align:right;font-size:12px;color:#7eb8ff}
+.freq-bar-wrap{flex:1;background:#1a1a3a;border-radius:4px;height:8px;overflow:hidden}
+.freq-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,#2a6aff,#44aaff)}
+.freq-bar.cold{background:linear-gradient(90deg,#4444cc,#6688ff)}
+
+/* 過熟数字 */
+.overdue-item{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid #1a1a3a;gap:10px}
+.overdue-item:last-child{border-bottom:none}
+.overdue-gauge{font-size:16px}
+.overdue-n{font-size:18px;font-weight:700;color:#ff6666;width:30px}
+.overdue-detail{flex:1;font-size:12px;color:#888}
+.overdue-detail strong{color:#e0e0ff}
+.overdue-ratio{font-size:13px;font-weight:700;color:#ff8888}
+
+/* ペア */
+.pair-row{display:flex;align-items:center;padding:6px 0;border-bottom:1px solid #1a1a3a;gap:8px}
+.pair-row:last-child{border-bottom:none}
+.pair-nums{font-size:14px;color:#aaddff;width:70px;font-weight:600}
+.pair-count{width:40px;text-align:right;font-size:12px;color:#aaa}
+.pair-bar-wrap{flex:1;background:#1a1a3a;border-radius:4px;height:6px;overflow:hidden}
+.pair-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,#aa44aa,#dd66ff)}
+
+/* アップロード */
+.upload-area{border:2px dashed #2a4a6a;border-radius:12px;padding:20px;text-align:center;margin:10px 0}
+.upload-area p{color:#666;font-size:13px;margin-bottom:12px;line-height:1.6}
+.upload-btn{display:inline-block;background:#1a3a6a;color:#7eb8ff;border:1px solid #2a5a9a;padding:10px 20px;border-radius:8px;font-size:14px;cursor:pointer}
+.upload-input{display:none}
+.submit-btn{display:block;width:100%;background:linear-gradient(135deg,#1a4aaa,#0d2a6a);color:#7eb8ff;border:1px solid #2a5a9a;padding:12px;border-radius:8px;font-size:14px;font-weight:600;margin-top:10px;cursor:pointer;text-align:center}
+.no-data{text-align:center;padding:30px 20px;color:#555}
+.no-data p{font-size:14px;margin-bottom:8px}
+.section-title{font-size:13px;font-weight:700;color:#9ab8ff;margin:14px 0 8px;display:flex;align-items:center;gap:6px}
+.badge{background:#1e3a6a;color:#7eb8ff;padding:2px 8px;border-radius:10px;font-size:11px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.summary-box{background:#0d1a2e;border:1px solid #1e3a5a;border-radius:8px;padding:10px;text-align:center}
+.summary-box .val{font-size:20px;font-weight:700;color:#7eb8ff}
+.summary-box .label{font-size:11px;color:#666;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🎯 ロト攻略システム</h1>
+  <p>統計・モンテカルロ法による数字選定</p>
+</div>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div style="padding:8px 12px">
+    {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab(6)">🔵 ロト6</div>
+  <div class="tab" onclick="switchTab(7)">🟣 ロト7</div>
+</div>
+
+{% for lt in [6, 7] %}
+{% set r = results[lt] %}
+<div class="tab-content {% if lt==6 %}active{% endif %}" id="tab-{{ lt }}">
+
+{% if r.error is defined and r.error %}
+  <div class="card" style="margin:10px">
+    <div class="card-body no-data">
+      <p>⚠ エラー: {{ r.error }}</p>
+    </div>
+  </div>
+{% elif r.error is defined %}
+  {# ファイル未アップロード #}
+{% else %}
+  {# 概要 #}
+  <div class="summary-grid" style="padding:10px 10px 0">
+    <div class="summary-box">
+      <div class="val">{{ r.draws_count }}</div>
+      <div class="label">データ件数</div>
+    </div>
+    <div class="summary-box">
+      <div class="val">{{ r.latest.no }}</div>
+      <div class="label">最新回</div>
+    </div>
+  </div>
+  <div class="card" style="margin:6px 10px">
+    <div class="card-body">
+      <div class="info-row">
+        <span class="info-label">最新抽選日</span>
+        <span class="info-val">{{ r.latest.date }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">最新本数字</span>
+        <span class="info-val">{{ r.latest.nums | join(' ') | replace(' ', '  ') }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">合計値目安</span>
+        <span class="info-val">{{ (r.sum_avg - r.sum_std) | int }} 〜 {{ (r.sum_avg + r.sum_std) | int }}</span>
+      </div>
+    </div>
+  </div>
+
+  {# おすすめ数字 #}
+  <div class="section-title" style="padding:0 10px">🎯 おすすめ数字セット <span class="badge">TOP{{ r.recommendations|length }}</span></div>
+  {% for rec in r.recommendations %}
+  <div class="rec-card" style="margin:6px 10px">
+    <div class="rec-rank">
+      {% if rec.rank==1 %}🥇{% elif rec.rank==2 %}🥈{% elif rec.rank==3 %}🥉{% else %}{{ rec.rank }}位{% endif %}
+      <span style="font-size:14px;color:#888;font-weight:400;margin-left:4px">セット{{ rec.rank }}</span>
+    </div>
+    <div class="rec-score">スコア <span>{{ rec.score }}</span></div>
+    <div class="balls">
+      {% for n in rec.nums %}
+      {% if n in rec.overdue %}
+        <div class="ball ball-overdue">{{ '%02d'|format(n) }}</div>
+      {% elif n <= r.max_n // 3 %}
+        <div class="ball ball-low">{{ '%02d'|format(n) }}</div>
+      {% elif n <= r.max_n * 2 // 3 %}
+        <div class="ball ball-mid">{{ '%02d'|format(n) }}</div>
+      {% else %}
+        <div class="ball ball-high">{{ '%02d'|format(n) }}</div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <div class="rec-meta">
+      <span>合計: <strong>{{ rec.total }}</strong></span>
+      <span>奇{{ rec.odd }}/偶{{ rec.even }}</span>
+      {% if rec.overdue %}<span class="overdue-tag">🔴 過熟: {{ rec.overdue|join(', ') }}</span>{% endif %}
+      {% if rec.overlap %}<span class="overlap-tag">⚡ 前回重複: {{ rec.overlap|join(', ') }}</span>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+  {# 過熟数字 #}
+  {% if r.overdue %}
+  <div class="section-title" style="padding:0 10px">⏰ 出番待ち数字</div>
+  <div class="card" style="margin:6px 10px">
+    <div class="card-body">
+      {% for od in r.overdue %}
+      <div class="overdue-item">
+        <div class="overdue-gauge">{% if od.ratio > 2.5 %}🔴{% elif od.ratio > 1.8 %}🟡{% else %}🟢{% endif %}</div>
+        <div class="overdue-n">{{ od.n }}</div>
+        <div class="overdue-detail">
+          未出現 <strong>{{ od.since }}回</strong> / 平均 <strong>{{ od.avg }}回</strong>
+        </div>
+        <div class="overdue-ratio">{{ od.ratio }}x</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {# 頻度分析 #}
+  <div class="section-title" style="padding:0 10px">🔥 出現頻度 HOT TOP15</div>
+  <div class="card" style="margin:6px 10px">
+    <div class="card-body">
+      {% set max_count = r.freq[0].count %}
+      {% for f in r.freq[:15] %}
+      <div class="freq-row">
+        <div class="freq-n">{{ f.n }}</div>
+        <div class="freq-bar-wrap"><div class="freq-bar" style="width:{{ (f.count / max_count * 100)|int }}%"></div></div>
+        <div class="freq-count">{{ f.count }}回</div>
+        <div class="freq-pct">{{ f.pct }}%</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="section-title" style="padding:0 10px">❄ 出現頻度 COLD BOTTOM15</div>
+  <div class="card" style="margin:6px 10px">
+    <div class="card-body">
+      {% set max_count = r.freq[0].count %}
+      {% for f in r.freq[-15:] | reverse %}
+      <div class="freq-row">
+        <div class="freq-n">{{ f.n }}</div>
+        <div class="freq-bar-wrap"><div class="freq-bar cold" style="width:{{ (f.count / max_count * 100)|int }}%"></div></div>
+        <div class="freq-count">{{ f.count }}回</div>
+        <div class="freq-pct">{{ f.pct }}%</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# 共出現ペア #}
+  <div class="section-title" style="padding:0 10px">🔗 共出現ペア TOP10</div>
+  <div class="card" style="margin:6px 10px">
+    <div class="card-body">
+      {% set max_pc = r.pairs[0].count %}
+      {% for p in r.pairs %}
+      <div class="pair-row">
+        <div class="pair-nums">({{ p.pair[0] }}, {{ p.pair[1] }})</div>
+        <div class="pair-bar-wrap"><div class="pair-bar" style="width:{{ (p.count / max_pc * 100)|int }}%"></div></div>
+        <div class="pair-count">{{ p.count }}回</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# 奇偶 #}
+  <div class="section-title" style="padding:0 10px">⚖ 奇偶バランス TOP5</div>
+  <div class="card" style="margin:6px 10px">
+    <div class="card-body">
+      {% set max_oe = r.odd_even[0].count %}
+      {% for oe in r.odd_even %}
+      <div class="freq-row">
+        <div style="width:70px;font-size:13px;color:#aac">{{ oe.pat }}</div>
+        <div class="freq-bar-wrap"><div class="freq-bar" style="width:{{ (oe.count / max_oe * 100)|int }}%;background:linear-gradient(90deg,#aa6600,#ffaa00)"></div></div>
+        <div class="freq-count">{{ oe.count }}回</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+{% endif %}
+
+{# アップロードエリア #}
+<div class="section-title" style="padding:0 10px">📂 CSVデータ更新</div>
+<div style="padding:0 10px 20px">
+  <form method="post" action="/upload/{{ lt }}" enctype="multipart/form-data">
+    <div class="upload-area">
+      <p>みずほ銀行からダウンロードした<br>ロト{{ lt }} CSVファイルをアップロード</p>
+      <label class="upload-btn" for="file-{{ lt }}">📁 ファイルを選択</label>
+      <input class="upload-input" type="file" id="file-{{ lt }}" name="file" accept=".csv" onchange="this.form.submit()">
+    </div>
+  </form>
+</div>
+
+</div>
+{% endfor %}
+
+<script>
+function switchTab(lt) {
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', i===(lt===6?0:1));
+  });
+  document.querySelectorAll('.tab-content').forEach(c=>{
+    c.classList.remove('active');
+  });
+  document.getElementById('tab-'+lt).classList.add('active');
+}
+// 選択ファイル名表示
+document.querySelectorAll('.upload-input').forEach(input=>{
+  input.addEventListener('change', ()=>{
+    if(input.files[0]) input.form.submit();
+  });
+});
+</script>
+</body>
+</html>
